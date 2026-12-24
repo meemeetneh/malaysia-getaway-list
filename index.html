@@ -21,7 +21,9 @@ fieldset button[aria-pressed=true]{background:#0b6bcb;border-color:#0b6bcb;color
 :focus-visible{outline:3px solid #0b6bcb;outline-offset:2px}main :focus-visible{outline-color:var(--price)}
 option{font-weight:300}main{padding-block:20px 40px}
 #n{margin:0;color:var(--soft)}
-h2{font-size:26px;line-height:1.15;margin:32px 0 10px;font-weight:500}h2 span{color:var(--soft);font-weight:300;font-size:18px;margin-left:6px}
+h2{font-size:26px;line-height:1.15;margin:32px 0 10px;font-weight:500}ul[hidden]{display:none}
+h2{display:flex;align-items:center}h2 button{width:44px;height:44px;margin:-8px 0 -8px 4px;padding:0;border:0;border-radius:8px;background:none;color:var(--price);display:grid;place-items:center;cursor:pointer}h2 button:hover{background:#eaf4fe}h2 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}h2 [aria-expanded=true] .off,h2 [aria-expanded=false] .on{display:none}
+h2 span{color:var(--soft);font-weight:300;font-size:18px;margin-left:6px}
 ul{list-style:none;margin:0;padding:0}
 li{display:grid;grid-template-columns:168px minmax(0,1fr) 210px;gap:20px;padding:16px 0;border-top:1px solid var(--line);align-items:start}
 li img,.x{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:6px;display:grid;place-items:center;background:var(--none);color:var(--soft);font-size:14px}
@@ -74,13 +76,16 @@ const KEY='getaway-v2';let S={by:'nye',nye:'',type:'',state:'',band:'',q:''};
 try{const o=JSON.parse(localStorage.getItem(KEY))||{};if(O[o.by])S.by=o.by}catch(_){}
 for(const k in O){$(k).innerHTML='<option value="">All</option>'+O[k].map(x=>`<option>${x}</option>`).join('')}
 const row=d=>`<li><div>${IMG[d.id]?`<img alt="${e(d.name)}" src="${IMG[d.id]}">${CAP[d.id]?`<p class="c">${CAP[d.id]}</p>`:""}`:'<div class="x">No photo</div>'}</div><div><h3>${e(d.name)}</h3><p class="m">${e([d.area==d.state?'':d.area,d.state].filter(Boolean).join(', '))}${S.by=='type'?'':' · '+d.type}</p><p>${e(d.info)}</p><div class="y"><b>31 Dec to 1 Jan: ${e(d.y[2])}</b><p>${e(d.y[3])}</p><a href="${e(d.y[5])}" target="_blank" rel="noopener" aria-label="Check ${e(d.name)} on ${d.y[4]}">Check on ${d.y[4]}</a></div></div><div class="p"><span>Cheapest price found</span><b>${d.price}</b>${d.note?`<span>${e(d.note)}</span>`:''}<a href="${e(P[d.id][1])}" target="_blank" rel="noopener" aria-label="See ${e(d.name)} price on ${P[d.id][0]}">See on ${P[d.id][0]}</a><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.name+' '+d.area+' Malaysia')}" target="_blank" rel="noopener" aria-label="Open ${e(d.name)} in Google Maps">Open in Maps</a>${d.url?`<a href="${d.url}" target="_blank" rel="noopener" aria-label="More about ${e(d.name)}">More details</a>`:''}</div></li>`;
+const CL=()=>new Set(S.nye||S.type||S.state||S.band||S.q.trim()?[]:['Does not work']);let hid=CL();
+const EYE='<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
 const draw=()=>{const w=S.q.toLowerCase().split(/\s+/).filter(Boolean);
 const L=D.filter(d=>['nye','type','state','band'].every(k=>!S[k]||d[k]==S[k])&&w.every(x=>[d.name,d.type,d.state,d.area,d.info,d.note,d.y[2],d.y[3]].join(' ').toLowerCase().includes(x))).sort((a,b)=>S.by=='nye'?a.y[1]-b.y[1]:a.v-b.v);
 $('n').textContent=L.length?`Showing ${L.length} of ${D.length}, cheapest first`:'No places match. Clear a filter or try another word.';
-$('out').innerHTML=O[S.by].map(g=>{const r=L.filter(d=>d[S.by]==g);return r.length?`<section><h2>${g}<span>${r.length}</span></h2><ul>${r.map(row).join('')}</ul></section>`:''}).join('');
+$('out').innerHTML=O[S.by].map(g=>{const r=L.filter(d=>d[S.by]==g);return r.length?`<section><h2>${g}<span>${r.length}</span><button type="button" data-g="${g}" aria-expanded="${!hid.has(g)}" aria-label="Show ${g}" title="Show or hide"><svg class="on" viewBox="0 0 24 24" aria-hidden="true">${EYE}</svg><svg class="off" viewBox="0 0 24 24" aria-hidden="true">${EYE}<path d="M4 4l16 16"/></svg></button></h2><ul${hid.has(g)?' hidden':''}>${r.map(row).join('')}</ul></section>`:''}).join('');
 document.querySelectorAll('#g button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==S.by))};
+$('out').addEventListener('click',x=>{const b=x.target.closest('h2 button');if(!b)return;const g=b.dataset.g,h=!hid.has(g);h?hid.add(g):hid.delete(g);b.setAttribute('aria-expanded',!h);b.closest('section').querySelector('ul').hidden=h});
 $('g').onclick=x=>{const k=x.target.dataset.k;if(k){S.by=k;try{localStorage.setItem(KEY,JSON.stringify({by:k}))}catch(_){}draw()}};
-['nye','type','state','band'].forEach(k=>$(k).onchange=x=>{S[k]=x.target.value;draw()});$('q').oninput=x=>{S.q=x.target.value;draw()};
+['nye','type','state','band'].forEach(k=>$(k).onchange=x=>{S[k]=x.target.value;hid=CL();draw()});$('q').oninput=x=>{S.q=x.target.value;hid=CL();draw()};
 const h=window.claude?.hot;h?.snapshot?.(()=>S);
 const start=d=>{if(d&&O[d.by])S={...S,...d};['nye','type','state','band','q'].forEach(k=>$(k).value=S[k]);draw()};
 h?.ready?h.ready(start):start(h?.data);
